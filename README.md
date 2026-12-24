@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nag-Link
 
-## Getting Started
+A small URL shortener. Paste a link, get a short one back, and the redirect is answered straight out of Redis.
 
-First, run the development server:
+**Live:** https://nagssho.vercel.app
+
+## How it works
+
+| Piece | File | What it does |
+|---|---|---|
+| Shorten | `app/api/shorten/route.ts` | `POST /api/shorten` with `{ "url": "..." }`. Adds `https://` if the scheme is missing, rejects anything `new URL()` cannot parse with a 400, then stores the target in Upstash Redis. |
+| Slugs | same file | `nanoid(5)` plus a `nags` suffix, so a slug looks like `k3f9qnags`. The key is written with a 90-day expiry. |
+| Redirect | `app/[slug]/route.ts` | `GET /<slug>` does one Redis `GET` and answers `307` to the stored target. An unknown slug is sent back to `/` rather than a 404 page. |
+| Page | `app/page.tsx` | Client component: submit a URL, copy the result, and keep your own history in `localStorage` under `nag-history`. Clearing the list deletes the browser copy only - the link in Redis stays live until it expires. |
+
+## Stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Upstash Redis (REST) · nanoid · Vercel
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+UPSTASH_REDIS_REST_URL=...
+UPSTASH_REDIS_REST_TOKEN=...
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev     # http://localhost:3000
+npm run build   # production build
+```
 
-## Learn More
+`NEXT_PUBLIC_BASE_URL` only decides what the returned short URL looks like. On Vercel it falls back to `VERCEL_URL`, and to `http://localhost:3000` when neither is set.
 
-To learn more about Next.js, take a look at the following resources:
+## Limits, stated plainly
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Slugs are generated, not chosen.** There is no custom-slug field in this version: every link gets 5 random characters plus `nags`.
+- **Links expire after 90 days.** The TTL is set on write and there is no renewal path.
+- **No click analytics.** Nothing counts hits and nothing is logged per redirect; there is no database, only Redis keys.
+- **Needs Upstash.** `lib/redis.ts` throws at import time when the two env vars are missing, so the app will not start without them.
+- **No tests.** The validation in `app/api/shorten/route.ts` is the only guard against a bad URL.
