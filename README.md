@@ -1,5 +1,12 @@
 # Nag-Link
 
+<p align="center">
+  <a href="https://nagssho.vercel.app/"><img src="https://img.shields.io/badge/LIVE_DEMO-OPEN_THE_APP-00E676?style=for-the-badge&amp;labelColor=043C2A&amp;logo=googlechrome&amp;logoColor=white" alt="Open the live live_demo" height="46"></a>
+</p>
+
+<h3 align="center"><a href="https://nagssho.vercel.app/">&#9654; Live demo: nagssho.vercel.app</a></h3>
+
+
 A small URL shortener. Paste a link, get a short one back, and the redirect is answered straight out of Redis.
 
 **Live:** https://nagssho.vercel.app
